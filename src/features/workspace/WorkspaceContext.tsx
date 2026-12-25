@@ -319,11 +319,13 @@ export function WorkspaceProvider({
 
   const importPostsAndAccounts = useCallback(
     async (newAccounts: AccountRecord[], newPosts: PostRecord[]) => {
-      if (newAccounts.length > 0) {
-        await repository.upsertAccounts(newAccounts);
+      // Known accounts keep their stored settings, such as timezone.
+      const unknownAccounts = newAccounts.filter((n) => !accounts.some((a) => a.id === n.id));
+      if (unknownAccounts.length > 0) {
+        await repository.upsertAccounts(unknownAccounts);
         setAccounts((prev) => {
           const map = new Map(prev.map((a) => [a.id, a]));
-          for (const acct of newAccounts) {
+          for (const acct of unknownAccounts) {
             if (!map.has(acct.id)) map.set(acct.id, acct);
           }
           return Array.from(map.values());
@@ -352,12 +354,12 @@ export function WorkspaceProvider({
 
       toast.success(`Imported ${newPosts.length} post(s) locally.`);
     },
-    [repository, settings],
+    [accounts, repository, settings],
   );
 
   const addManualPost = useCallback(
     async (post: PostRecord, newAccount?: AccountRecord) => {
-      if (newAccount) {
+      if (newAccount && !accounts.some((a) => a.id === newAccount.id)) {
         await repository.upsertAccounts([newAccount]);
         setAccounts((prev) => {
           if (prev.some((a) => a.id === newAccount.id)) return prev;
@@ -376,7 +378,7 @@ export function WorkspaceProvider({
       }
       toast.success("Post added to your library.");
     },
-    [repository, settings],
+    [accounts, repository, settings],
   );
 
   const deletePost = useCallback(

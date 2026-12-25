@@ -186,9 +186,9 @@ export function TodayPlanPage() {
 
       {/* Step 1: Goal, Time, Topic & Optional Energy */}
       <Card className="border-slate-200 bg-white shadow-xs">
-        <CardContent className="grid grid-cols-1 gap-5 p-5 md:grid-cols-12">
+        <CardContent className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-12">
           {/* Goal Selector */}
-          <div className="md:col-span-5">
+          <div className="lg:col-span-7">
             <label className="mb-2 block text-xs font-semibold tracking-wide text-slate-500 uppercase">
               1. Today&apos;s Goal
             </label>
@@ -219,7 +219,7 @@ export function TodayPlanPage() {
           </div>
 
           {/* Time Budget */}
-          <div className="md:col-span-3">
+          <div className="lg:col-span-5">
             <label className="mb-2 block text-xs font-semibold tracking-wide text-slate-500 uppercase">
               2. Time Available
             </label>
@@ -250,7 +250,7 @@ export function TodayPlanPage() {
           </div>
 
           {/* Topic Focus & Optional Energy */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-1 lg:col-span-12 lg:grid-cols-2">
             <div>
               <label
                 htmlFor="topic-focus-select"

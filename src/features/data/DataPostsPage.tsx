@@ -59,6 +59,16 @@ function triggerDownload(filename: string, content: string) {
   downloadFile(filename, content, "text/csv;charset=utf-8;");
 }
 
+function currentTimeWithOffset(): string {
+  const now = new Date();
+  const offsetMinutes = -now.getTimezoneOffset();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const absOffset = Math.abs(offsetMinutes);
+  const localTime = new Date(now.getTime() + offsetMinutes * 60_000).toISOString().slice(0, 16);
+  const sign = offsetMinutes < 0 ? "-" : "+";
+  return `${localTime}:00${sign}${pad(Math.floor(absOffset / 60))}:${pad(absOffset % 60)}`;
+}
+
 export function DataPostsPage() {
   const {
     activeAccount,
@@ -88,10 +98,7 @@ export function DataPostsPage() {
   const [qlTitle, setQlTitle] = useState("");
   const [qlFormat, setQlFormat] = useState<PostFormat>("Carousel");
   const [qlTopic, setQlTopic] = useState("Study Productivity");
-  const [qlPublishedAt, setQlPublishedAt] = useState(() => {
-    const now = new Date();
-    return `${now.toISOString().slice(0, 16)}:00+03:00`;
-  });
+  const [qlPublishedAt, setQlPublishedAt] = useState(currentTimeWithOffset);
   const [qlWindow, setQlWindow] = useState("48");
   const [qlReach, setQlReach] = useState("");
   const [qlSaves, setQlSaves] = useState("");
@@ -155,6 +162,13 @@ export function DataPostsPage() {
       return;
     }
     const extId = qlPostId.trim() || `QUICK-${Date.now().toString().slice(-6)}`;
+    const isDuplicate = posts.some(
+      (p) => p.accountId === acctId && p.externalPostId.toLowerCase() === extId.toLowerCase(),
+    );
+    if (isDuplicate) {
+      toast.error(`Post ID "${extId}" already exists for this account. Use a different ID.`);
+      return;
+    }
     const parsedDate = new Date(qlPublishedAt);
     if (Number.isNaN(parsedDate.getTime())) {
       toast.error("Please enter a valid publish timestamp (e.g. 2026-05-12T20:00:00+03:00).");
@@ -603,6 +617,7 @@ export function DataPostsPage() {
                     </label>
                     <Input
                       id="ql-reach"
+                      required
                       type="number"
                       min={0}
                       placeholder="e.g. 2400"
