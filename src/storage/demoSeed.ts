@@ -277,7 +277,7 @@ export const DEMO_EXPERIMENTS: ExperimentRecord[] = [
     draftId: null,
     title: "5-slide active recall recap card",
     hypothesis:
-      "Adding a one-screen summary card on Slide 5 of a Study Productivity Carousel will lift 48h save rate above the 5.6% historical median.",
+      "Adding a one-screen summary card on Slide 5 of a Study Productivity Carousel will lift 48h save rate above the 5.8% historical median.",
     goal: "saves",
     format: "Carousel",
     topic: "Study Productivity",

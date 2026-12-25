@@ -18,7 +18,7 @@ A labeled demo account is included, and it is kept separate from imported data.
 
 ## Getting started
 
-Requires Node.js and npm.
+Requires npm and Node.js 22.22.2+, 24.15+ or 26+.
 
 ```bash
 npm ci
