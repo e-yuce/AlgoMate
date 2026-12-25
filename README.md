@@ -1,5 +1,7 @@
 # AlgoMate 2.0
 
+[![CI](https://github.com/e-yuce/AlgoMate/actions/workflows/ci.yml/badge.svg?branch=v2)](https://github.com/e-yuce/AlgoMate/actions/workflows/ci.yml)
+
 AlgoMate helps Instagram creators decide what to post next, using their own post data. It compares past posts, recommends a format with the evidence behind it, turns the recommendation into an editable draft, and tracks how the published post performed.
 
 It runs entirely in the browser. No Instagram login, API key or database is needed.
@@ -31,6 +33,8 @@ Open the address shown in the terminal, usually `http://localhost:5173`.
 | `npm run typecheck` | Check TypeScript types |
 | `npm run test:run` | Run the tests once |
 | `npm run build` | Create a production build in `dist/` |
+
+GitHub Actions runs the type check, tests and build on every push and pull request.
 
 ## CSV format
 
