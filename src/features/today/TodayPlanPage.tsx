@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { Suspense, lazy, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -18,16 +18,6 @@ import {
   TrendingUp,
   Upload,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 import {
@@ -58,7 +48,25 @@ import {
 } from "@/domain/types";
 import { CAUSAL_HUMILITY_NOTICE } from "@/analytics/experiments";
 import { formatCompactNumber, formatPct, formatPpDelta } from "@/analytics/metrics";
+import type { FormatRateChartProps } from "@/features/today/FormatRateChart";
 import { useWorkspace } from "@/features/workspace/WorkspaceContext";
+
+function ChartMessage({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex h-full items-center justify-center text-center text-xs text-slate-500">
+      {children}
+    </p>
+  );
+}
+
+// A failed download (e.g. offline) must not take down the whole page.
+const FormatRateChart = lazy<React.ComponentType<FormatRateChartProps>>(() =>
+  import("@/features/today/FormatRateChart").catch(() => ({
+    default: () => (
+      <ChartMessage>Chart could not be loaded. The table shows the same medians.</ChartMessage>
+    ),
+  })),
+);
 
 const GOAL_OPTIONS: Array<{
   value: GoalType;
@@ -572,27 +580,9 @@ export function TodayPlanPage() {
                         Median {GOAL_LABELS[rec.goal].metricNameEn} by Format (%)
                       </h4>
                       <div className="h-44 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={chartData}
-                            margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                            <XAxis dataKey="format" tick={{ fontSize: 12 }} />
-                            <YAxis tick={{ fontSize: 11 }} unit="%" />
-                            <Tooltip
-                              formatter={(value: number) => [`${value}%`, "Median rate"]}
-                            />
-                            <Bar dataKey="medianRatePct" radius={[6, 6, 0, 0]} maxBarSize={54}>
-                              {chartData.map((entry, idx) => (
-                                <Cell
-                                  key={entry.format}
-                                  fill={idx === 0 ? "#4f46e5" : "#94a3b8"}
-                                />
-                              ))}
-                            </Bar>
-                          </BarChart>
-                        </ResponsiveContainer>
+                        <Suspense fallback={<ChartMessage>Loading chart…</ChartMessage>}>
+                          <FormatRateChart data={chartData} />
+                        </Suspense>
                       </div>
                     </div>
 
