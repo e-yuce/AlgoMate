@@ -14,7 +14,7 @@ import {
   DEMO_EXPERIMENTS,
   DEMO_POSTS,
 } from "./demoSeed";
-import { AlgoMateRepository, WorkspaceSnapshot } from "./repository";
+import { AlgoMateRepository, WorkspaceData, WorkspaceSnapshot } from "./repository";
 
 const DB_NAME = "algomate_v2_db";
 const DB_VERSION = 1;
@@ -180,6 +180,16 @@ class MemoryFallbackRepository implements AlgoMateRepository {
     this.drafts = this.drafts.filter((d) => d.datasetKind === "user");
     this.experiments = [...DEMO_EXPERIMENTS, ...this.experiments.filter((e) => e.datasetKind === "user")];
     this.checkIns = this.checkIns.filter((c) => c.accountId !== DEMO_ACCOUNT_ID);
+    return this.loadWorkspace();
+  }
+
+  async replaceWorkspace(data: WorkspaceData): Promise<WorkspaceSnapshot> {
+    this.accounts = [...data.accounts];
+    this.posts = [...data.posts];
+    this.drafts = [...data.drafts];
+    this.experiments = [...data.experiments];
+    this.checkIns = [...data.checkIns];
+    this.settings = { ...data.settings };
     return this.loadWorkspace();
   }
 }
@@ -415,6 +425,40 @@ export class IndexedDbRepository implements AlgoMateRepository {
       }
 
       await transactionDone(tx);
+    });
+    return this.loadWorkspace();
+  }
+
+  async replaceWorkspace(data: WorkspaceData): Promise<WorkspaceSnapshot> {
+    if (this.useFallback) return this.fallback.replaceWorkspace(data);
+    await this.withDb(async (db) => {
+      const records: Record<StoreName, unknown[]> = {
+        accounts: data.accounts,
+        posts: data.posts,
+        drafts: data.drafts,
+        experiments: data.experiments,
+        checkIns: data.checkIns,
+        meta: [
+          { key: "demo_seeded_v2", value: true },
+          { key: "settings", value: data.settings },
+        ],
+      };
+      const storeNames = Object.values(STORES);
+      const tx = db.transaction(storeNames, "readwrite");
+      const done = transactionDone(tx);
+      try {
+        for (const name of storeNames) {
+          const store = tx.objectStore(name);
+          store.clear();
+          for (const record of records[name]) store.put(record);
+        }
+      } catch (error) {
+        // Without an explicit abort, the queued clear() calls would still commit.
+        tx.abort();
+        await done.catch(() => undefined);
+        throw error;
+      }
+      await done;
     });
     return this.loadWorkspace();
   }

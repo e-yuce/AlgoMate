@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Clock,
   Globe,
@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/app/components/ui/select";
 import { DraftTone, OutputLanguage } from "@/domain/types";
+import { BackupControls } from "@/features/settings/BackupControls";
 import { useWorkspace } from "@/features/workspace/WorkspaceContext";
 
 const COMMON_TIMEZONES = [
@@ -56,6 +57,14 @@ export function SettingsPage() {
   const [voiceInput, setVoiceInput] = useState(settings.voiceAnchors.join("\n"));
   const [windowInput, setWindowInput] = useState(String(settings.defaultMeasurementWindowHours));
   const [confirmClear, setConfirmClear] = useState(false);
+
+  // Restoring or clearing data changes settings while this page is open.
+  useEffect(() => {
+    setVoiceInput(settings.voiceAnchors.join("\n"));
+  }, [settings.voiceAnchors]);
+  useEffect(() => {
+    setWindowInput(String(settings.defaultMeasurementWindowHours));
+  }, [settings.defaultMeasurementWindowHours]);
 
   const handleSavePreferences = async () => {
     const anchors = voiceInput
@@ -242,6 +251,8 @@ export function SettingsPage() {
                 are never sent to third-party services and can be deleted below at any time.
               </p>
             </div>
+
+            <BackupControls />
 
             {/* Delete Optional Energy Check-ins */}
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5">

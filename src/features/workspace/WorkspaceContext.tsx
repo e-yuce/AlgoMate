@@ -29,7 +29,8 @@ import { computePerformanceTrend, PerformanceTrendResult } from "@/analytics/tre
 import { createActiveDraftGenerator } from "@/generation/llmGatewayClient";
 import { DEFAULT_SETTINGS, DEMO_ACCOUNT_ID } from "@/storage/demoSeed";
 import { workspaceRepository } from "@/storage/indexedDbRepository";
-import { AlgoMateRepository } from "@/storage/repository";
+import { serializeBackup } from "@/storage/backup";
+import { AlgoMateRepository, WorkspaceData } from "@/storage/repository";
 
 export type AppScreen =
   | "Today's Plan"
@@ -115,6 +116,8 @@ export interface WorkspaceContextValue {
   updateSettings: (partial: Partial<WorkspaceSettings>) => Promise<void>;
   clearAllUserData: () => Promise<void>;
   resetDemoWorkspace: () => Promise<void>;
+  createBackup: () => Promise<string>;
+  restoreBackup: (data: WorkspaceData) => Promise<void>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -752,6 +755,39 @@ export function WorkspaceProvider({
     toast.success("Demo account sample data reset.");
   }, [repository]);
 
+  const createBackup = useCallback(async () => {
+    const snapshot = await repository.loadWorkspace();
+    // A failed read falls back to demo data in memory, which must not be saved as the user's backup.
+    if (snapshot.storageBackend !== storageBackend) {
+      throw new Error("Could not read the saved workspace.");
+    }
+    return serializeBackup(snapshot);
+  }, [repository, storageBackend]);
+
+  const restoreBackup = useCallback(
+    async (data: WorkspaceData) => {
+      const snapshot = await repository.replaceWorkspace(data);
+      const newestDraft = snapshot.drafts
+        .filter((d) => d.accountId === snapshot.settings.activeAccountId)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      setAccounts(snapshot.accounts);
+      setPosts(snapshot.posts);
+      setDrafts(snapshot.drafts);
+      setExperiments(snapshot.experiments);
+      setCheckIns(snapshot.checkIns);
+      setSettings(snapshot.settings);
+      setStorageBackend(snapshot.storageBackend);
+      setOutputLanguageState(snapshot.settings.defaultLanguage);
+      setActiveDraftId(newestDraft?.id ?? null);
+      setSelectedTopic(null);
+      setSelectedEnergy(null);
+      setRejectedOptionIds([]);
+      setRejectionReasons([]);
+      toast.success("Backup restored.");
+    },
+    [repository],
+  );
+
   const value: WorkspaceContextValue = {
     loading,
     storageBackend,
@@ -804,6 +840,8 @@ export function WorkspaceProvider({
     updateSettings,
     clearAllUserData,
     resetDemoWorkspace,
+    createBackup,
+    restoreBackup,
   };
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

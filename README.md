@@ -10,7 +10,7 @@ It runs entirely in the browser. No Instagram login, API key or database is need
 - **Draft Studio:** generate a hook, outline, caption, call to action and hashtags in English or Turkish, then edit, copy and save them. Drafts come from offline templates, not an AI model.
 - **Experiments:** freeze a reference group before publishing, then compare the new post against it.
 - **Data & Posts:** import a CSV with column mapping and row validation, or log posts by hand.
-- **Settings:** set the time zone, default language and tone, and reset or delete local data.
+- **Settings:** set the time zone, default language and tone, back up or restore all data as one JSON file, and reset or delete local data.
 
 A labeled demo account is included, and it is kept separate from imported data.
 
@@ -56,7 +56,7 @@ Include the column for the goal you want to compare. Empty metrics are treated a
 src/domain/       Types and CSV parsing
 src/analytics/    Rates, comparisons, recommendations, experiments
 src/generation/   Draft templates and optional LLM gateway client
-src/storage/      IndexedDB persistence and demo data
+src/storage/      IndexedDB persistence, backup files and demo data
 src/features/     Application screens
 src/app/          App root and shared UI components
 src/__tests__/    Automated tests
@@ -64,7 +64,8 @@ src/__tests__/    Automated tests
 
 ## Current limitations
 
-- Data is stored only in the current browser. Clearing site data deletes it, and there is no sync between devices.
+- Data is stored only in the current browser. Clearing site data deletes it, so download a backup from **Settings** regularly. Backup files are not encrypted.
+- There is no sync between devices. Restoring a backup replaces the data in that browser instead of merging it.
 - There is no Instagram API connection. Posts are added by CSV or by hand.
 - The LLM gateway has client code only. No server is included.
 

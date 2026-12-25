@@ -17,6 +17,8 @@ export interface WorkspaceSnapshot {
   storageBackend: "indexeddb" | "memory";
 }
 
+export type WorkspaceData = Omit<WorkspaceSnapshot, "storageBackend">;
+
 export interface AlgoMateRepository {
   loadWorkspace(): Promise<WorkspaceSnapshot>;
   upsertAccounts(accounts: AccountRecord[]): Promise<void>;
@@ -31,4 +33,6 @@ export interface AlgoMateRepository {
   saveSettings(settings: WorkspaceSettings): Promise<void>;
   clearAllUserData(): Promise<WorkspaceSnapshot>;
   resetDemoWorkspace(): Promise<WorkspaceSnapshot>;
+  /** Replaces all stored data. If it fails, the existing data must stay unchanged. */
+  replaceWorkspace(data: WorkspaceData): Promise<WorkspaceSnapshot>;
 }
