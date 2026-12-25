@@ -38,11 +38,11 @@ import {
   CsvFieldKey,
   exportPostsToCsv,
   generateAlgoMateCsvTemplate,
-  hasExplicitTimezoneOffset,
   normalizeAccountId,
   parseCsvText,
   validateAndMapCsvRows,
 } from "@/domain/csvSchema";
+import { fromPublishTimeInput, toPublishTimeInput } from "@/domain/publishTime";
 import { AccountRecord, PostFormat, PostRecord } from "@/domain/types";
 import {
   computeActionsPer100Reach,
@@ -53,6 +53,7 @@ import {
 } from "@/analytics/metrics";
 import { sortPostsNewestFirst } from "@/analytics/comparability";
 import { EditPostDialog } from "@/features/data/EditPostDialog";
+import { PublishTimeInput } from "@/features/data/PublishTimeInput";
 import { downloadFile } from "@/features/shared/downloadFile";
 import { useWorkspace } from "@/features/workspace/WorkspaceContext";
 
@@ -62,18 +63,9 @@ function triggerDownload(filename: string, content: string) {
   downloadFile(filename, content, "text/csv;charset=utf-8;");
 }
 
-function currentTimeWithOffset(): string {
-  const now = new Date();
-  const offsetMinutes = -now.getTimezoneOffset();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const absOffset = Math.abs(offsetMinutes);
-  const localTime = new Date(now.getTime() + offsetMinutes * 60_000).toISOString().slice(0, 16);
-  const sign = offsetMinutes < 0 ? "-" : "+";
-  return `${localTime}:00${sign}${pad(Math.floor(absOffset / 60))}:${pad(absOffset % 60)}`;
-}
-
 export function DataPostsPage() {
   const {
+    accounts,
     activeAccount,
     activePosts,
     posts,
@@ -101,12 +93,19 @@ export function DataPostsPage() {
   const [qlTitle, setQlTitle] = useState("");
   const [qlFormat, setQlFormat] = useState<PostFormat>("Carousel");
   const [qlTopic, setQlTopic] = useState("Study Productivity");
-  const [qlPublishedAt, setQlPublishedAt] = useState(currentTimeWithOffset);
+  const [openedAt] = useState(() => new Date().toISOString());
+  const [qlPublishedAt, setQlPublishedAt] = useState<string | null>(null);
   const [qlWindow, setQlWindow] = useState("48");
   const [qlReach, setQlReach] = useState("");
   const [qlSaves, setQlSaves] = useState("");
   const [qlComments, setQlComments] = useState("");
   const [qlShares, setQlShares] = useState("");
+
+  const qlTimezone =
+    accounts.find((a) => a.id === normalizeAccountId(qlHandle))?.timezone ??
+    activeAccount?.timezone ??
+    "Europe/Istanbul";
+  const qlPublishedInput = qlPublishedAt ?? toPublishTimeInput(openedAt, qlTimezone);
 
   // Library filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -173,9 +172,9 @@ export function DataPostsPage() {
       toast.error(`Post ID "${extId}" already exists for this account. Use a different ID.`);
       return;
     }
-    const parsedDate = new Date(qlPublishedAt);
-    if (Number.isNaN(parsedDate.getTime())) {
-      toast.error("Please enter a valid publish timestamp (e.g. 2026-05-12T20:00:00+03:00).");
+    const publishedAt = fromPublishTimeInput(qlPublishedInput, qlTimezone);
+    if (!publishedAt) {
+      toast.error("Please enter a valid publish date and time.");
       return;
     }
 
@@ -192,7 +191,7 @@ export function DataPostsPage() {
       handle,
       displayName: handle.replace(/^@/, ""),
       datasetKind: "user",
-      timezone: activeAccount?.timezone ?? "Europe/Istanbul",
+      timezone: qlTimezone,
       createdAt: new Date().toISOString(),
     };
 
@@ -205,8 +204,8 @@ export function DataPostsPage() {
       caption: "",
       format: qlFormat,
       topic: qlTopic.trim() || "General",
-      publishedAt: qlPublishedAt.trim(),
-      hasExplicitTimezone: hasExplicitTimezoneOffset(qlPublishedAt),
+      publishedAt,
+      hasExplicitTimezone: true,
       measurementWindowHours: parseNullableNum(qlWindow),
       reach: parseNullableNum(qlReach),
       saves: parseNullableNum(qlSaves),
@@ -589,17 +588,12 @@ export function DataPostsPage() {
                       onChange={(e) => setQlTopic(e.target.value)}
                     />
                   </div>
-                  <div>
-                    <label htmlFor="ql-published" className="mb-1 block text-xs font-semibold text-slate-700">
-                      Published At (ISO + Offset) *
-                    </label>
-                    <Input
-                      id="ql-published"
-                      required
-                      value={qlPublishedAt}
-                      onChange={(e) => setQlPublishedAt(e.target.value)}
-                    />
-                  </div>
+                  <PublishTimeInput
+                    id="ql-published"
+                    value={qlPublishedInput}
+                    timezone={qlTimezone}
+                    onChange={setQlPublishedAt}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -755,7 +749,11 @@ export function DataPostsPage() {
                               {post.title}
                             </p>
                             <p className="text-[11px] text-slate-400">
-                              {post.externalPostId} · {post.publishedAt.slice(0, 10)}
+                              {post.externalPostId} ·{" "}
+                              {toPublishTimeInput(
+                                post.publishedAt,
+                                activeAccount?.timezone ?? "Europe/Istanbul",
+                              ).slice(0, 10)}
                             </p>
                           </td>
                           <td className="px-3 py-3">

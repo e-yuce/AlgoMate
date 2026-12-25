@@ -89,7 +89,13 @@ export default function App({ repository }: { repository?: AlgoMateRepository })
     <WorkspaceErrorBoundary>
       <WorkspaceProvider repository={repository}>
         <ActiveWorkspaceRouter />
-        <Toaster theme="light" position="bottom-right" richColors />
+        <Toaster
+          theme="light"
+          position="top-center"
+          mobileOffset={{ top: 8 }}
+          closeButton
+          richColors
+        />
       </WorkspaceProvider>
     </WorkspaceErrorBoundary>
   );

@@ -17,8 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/components/ui/select";
-import { hasExplicitTimezoneOffset, parseOptionalNonNegativeNumber } from "@/domain/csvSchema";
+import { parseOptionalNonNegativeNumber } from "@/domain/csvSchema";
+import { fromPublishTimeInput, toPublishTimeInput } from "@/domain/publishTime";
 import { PostFormat, PostRecord } from "@/domain/types";
+import { PublishTimeInput } from "@/features/data/PublishTimeInput";
 import { useWorkspace } from "@/features/workspace/WorkspaceContext";
 
 const COUNT_FIELDS = [
@@ -34,12 +36,14 @@ const toInput = (value: number | null) => (value === null ? "" : String(value));
 const toNumber = (value: string) => parseOptionalNonNegativeNumber(value).value;
 
 export function EditPostDialog({ post, onClose }: { post: PostRecord; onClose: () => void }) {
-  const { activeExperiments, updatePost } = useWorkspace();
+  const { accounts, activeExperiments, updatePost } = useWorkspace();
+  const timezone = accounts.find((a) => a.id === post.accountId)?.timezone ?? "Europe/Istanbul";
+  const savedTime = toPublishTimeInput(post.publishedAt, timezone);
 
   const [title, setTitle] = useState(post.title);
   const [format, setFormat] = useState<PostFormat>(post.format);
   const [topic, setTopic] = useState(post.topic);
-  const [publishedAt, setPublishedAt] = useState(post.publishedAt);
+  const [publishedAt, setPublishedAt] = useState(savedTime);
   const [windowHours, setWindowHours] = useState(toInput(post.measurementWindowHours));
   const [counts, setCounts] = useState({
     reach: toInput(post.reach),
@@ -56,9 +60,12 @@ export function EditPostDialog({ post, onClose }: { post: PostRecord; onClose: (
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const published = publishedAt.trim();
-    if (Number.isNaN(new Date(published).getTime())) {
-      toast.error("Please enter a valid publish timestamp (e.g. 2026-05-12T20:00:00+03:00).");
+    const timeChanged = publishedAt !== savedTime;
+    const published = timeChanged
+      ? fromPublishTimeInput(publishedAt, timezone)
+      : post.publishedAt;
+    if (!published) {
+      toast.error("Please enter a valid publish date and time.");
       return;
     }
     const nextTopic = topic.trim() || "General";
@@ -70,7 +77,7 @@ export function EditPostDialog({ post, onClose }: { post: PostRecord; onClose: (
         format,
         topic: nextTopic,
         publishedAt: published,
-        hasExplicitTimezone: hasExplicitTimezoneOffset(published),
+        hasExplicitTimezone: timeChanged || post.hasExplicitTimezone,
         measurementWindowHours: toNumber(windowHours),
         reach: toNumber(counts.reach),
         saves: toNumber(counts.saves),
@@ -124,17 +131,12 @@ export function EditPostDialog({ post, onClose }: { post: PostRecord; onClose: (
               </label>
               <Input id="edit-topic" value={topic} onChange={(e) => setTopic(e.target.value)} />
             </div>
-            <div>
-              <label htmlFor="edit-published" className={LABEL_CLASS}>
-                Published At (ISO + Offset) *
-              </label>
-              <Input
-                id="edit-published"
-                required
-                value={publishedAt}
-                onChange={(e) => setPublishedAt(e.target.value)}
-              />
-            </div>
+            <PublishTimeInput
+              id="edit-published"
+              value={publishedAt}
+              timezone={timezone}
+              onChange={setPublishedAt}
+            />
             <div>
               <label htmlFor="edit-window" className={LABEL_CLASS}>
                 Window (h)

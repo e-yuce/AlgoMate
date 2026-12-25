@@ -44,12 +44,30 @@ describe("60s Quick-Log", () => {
     await clearIndexedDb();
   });
 
-  it("defaults the publish time to the current moment", async () => {
-    await openQuickLog(new IndexedDbRepository());
+  it("uses the account timezone for the default and saved publish time", async () => {
+    const repo = new IndexedDbRepository();
+    await repo.loadWorkspace();
+    await repo.upsertAccounts([ACCOUNT]);
+    await openQuickLog(repo);
 
-    const value = (screen.getByLabelText(/Published At/i) as HTMLInputElement).value;
-    expect(value).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00[+-]\d{2}:\d{2}$/);
-    expect(Math.abs(Date.now() - new Date(value).getTime())).toBeLessThan(2 * 60_000);
+    const input = screen.getByLabelText(/Published At/i) as HTMLInputElement;
+    expect(screen.getByText("Account time zone: Asia/Tokyo")).toBeInTheDocument();
+    const defaultTime = new Date(`${input.value}:00+09:00`).getTime();
+    expect(Math.abs(Date.now() - defaultTime)).toBeLessThan(2 * 60_000);
+
+    fillField(/Published At/i, "2026-05-12T20:00");
+    fillField(/Post ID \(optional\)/i, "T1");
+    fillField(/Reach \*/i, "1000");
+    fireEvent.click(screen.getByRole("button", { name: /Add Post Locally/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Post ID \(optional\)/i)).toHaveValue("");
+    });
+
+    const saved = (await repo.loadWorkspace()).posts.find((p) => p.externalPostId === "T1");
+    expect(saved).toMatchObject({
+      publishedAt: "2026-05-12T20:00:00+09:00",
+      hasExplicitTimezone: true,
+    });
   });
 
   it("refuses a repeated post ID and keeps the account timezone", async () => {

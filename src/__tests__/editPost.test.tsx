@@ -80,16 +80,31 @@ describe("Editing posts in the library", () => {
     expect(screen.getByText("2.5%")).toBeInTheDocument();
   });
 
-  it("rejects an invalid date and discards changes on cancel", async () => {
+  it("saves a new publish time with the account's UTC offset", async () => {
+    const repo = await openLibrary();
+    fireEvent.click(screen.getByRole("button", { name: "Edit post Sınav planı" }));
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByLabelText(/Published At/i);
+    expect(input).toHaveValue(POST.publishedAt.slice(0, 16));
+
+    fireEvent.change(input, { target: { value: "2026-05-12T09:30" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    expect(await savedPosts(repo)).toEqual([{ ...POST, publishedAt: "2026-05-12T09:30:00+03:00" }]);
+  });
+
+  it("requires a publish time and discards changes on cancel", async () => {
     const repo = await openLibrary();
     fireEvent.click(screen.getByRole("button", { name: "Edit post Sınav planı" }));
     const dialog = await screen.findByRole("dialog");
 
     fireEvent.change(within(dialog).getByLabelText(/Published At/i), {
-      target: { value: "yesterday" },
+      target: { value: "" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" }));
-    expect(await screen.findByText(/enter a valid publish timestamp/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Published At/i)).toBeInvalid();
+    expect(await savedPosts(repo)).toEqual([POST]);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
