@@ -319,7 +319,7 @@ export function normalizePostFormat(raw: string): PostFormat | null {
   return null;
 }
 
-function parseOptionalNonNegativeNumber(raw: string | undefined): {
+export function parseOptionalNonNegativeNumber(raw: string | undefined): {
   value: number | null;
   invalid: boolean;
 } {
@@ -337,7 +337,7 @@ function parseOptionalNonNegativeNumber(raw: string | undefined): {
   return { value: num, invalid: false };
 }
 
-function hasExplicitTimezoneOffset(isoString: string): boolean {
+export function hasExplicitTimezoneOffset(isoString: string): boolean {
   return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(isoString.trim());
 }
 

@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import {
   AccountRecord,
@@ -83,6 +91,7 @@ export interface WorkspaceContextValue {
   updateAccountTimezone: (accountId: string, timezone: string) => Promise<void>;
   importPostsAndAccounts: (accounts: AccountRecord[], posts: PostRecord[]) => Promise<void>;
   addManualPost: (post: PostRecord, newAccount?: AccountRecord) => Promise<void>;
+  updatePost: (post: PostRecord) => Promise<void>;
   deletePost: (postId: string) => Promise<void>;
   createDraftFromRecommendation: (
     recommendation: ContentRecommendation,
@@ -237,6 +246,17 @@ export function WorkspaceProvider({
     [activePosts],
   );
 
+  // Lets a delayed "Undo" check the current data instead of the data at deletion time.
+  const latestRef = useRef({ accounts, posts });
+  useEffect(() => {
+    latestRef.current = { accounts, posts };
+  }, [accounts, posts]);
+
+  // Editing or deleting posts can remove the topic that was selected.
+  useEffect(() => {
+    if (selectedTopic && !availableTopics.includes(selectedTopic)) setSelectedTopic(null);
+  }, [availableTopics, selectedTopic]);
+
   // Reset rejection list whenever goal, account, topic, or time budget changes
   useEffect(() => {
     setRejectedOptionIds([]);
@@ -381,13 +401,46 @@ export function WorkspaceProvider({
     [accounts, repository, settings],
   );
 
-  const deletePost = useCallback(
-    async (postId: string) => {
-      await repository.deletePost(postId);
-      setPosts((prev) => prev.filter((p) => p.id !== postId));
-      toast.success("Post removed.");
+  const updatePost = useCallback(
+    async (post: PostRecord) => {
+      await repository.upsertPosts([post]);
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? post : p)));
+      toast.success("Post updated.");
     },
     [repository],
+  );
+
+  const deletePost = useCallback(
+    async (postId: string) => {
+      const removed = posts.find((p) => p.id === postId);
+      if (!removed) return;
+      await repository.deletePost(postId);
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+
+      const undo = async () => {
+        const current = latestRef.current;
+        const idTaken = current.posts.some(
+          (p) =>
+            p.accountId === removed.accountId &&
+            p.externalPostId.toLowerCase() === removed.externalPostId.toLowerCase(),
+        );
+        if (idTaken || !current.accounts.some((a) => a.id === removed.accountId)) {
+          toast.error("Could not restore the post because your data has changed since.");
+          return;
+        }
+        try {
+          await repository.upsertPosts([removed]);
+          setPosts((prev) => [removed, ...prev.filter((p) => p.id !== postId)]);
+        } catch {
+          toast.error("Could not restore the post.");
+        }
+      };
+      toast.success("Post removed.", {
+        duration: 8000,
+        action: { label: "Undo", onClick: () => void undo() },
+      });
+    },
+    [posts, repository],
   );
 
   const rejectCurrentRecommendation = useCallback(
@@ -828,6 +881,7 @@ export function WorkspaceProvider({
     updateAccountTimezone,
     importPostsAndAccounts,
     addManualPost,
+    updatePost,
     deletePost,
     createDraftFromRecommendation,
     regenerateDraftContent,

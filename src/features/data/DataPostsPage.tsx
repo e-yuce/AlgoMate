@@ -5,6 +5,7 @@ import {
   Download,
   FileSpreadsheet,
   Info,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -37,6 +38,7 @@ import {
   CsvFieldKey,
   exportPostsToCsv,
   generateAlgoMateCsvTemplate,
+  hasExplicitTimezoneOffset,
   normalizeAccountId,
   parseCsvText,
   validateAndMapCsvRows,
@@ -50,6 +52,7 @@ import {
   formatPct,
 } from "@/analytics/metrics";
 import { sortPostsNewestFirst } from "@/analytics/comparability";
+import { EditPostDialog } from "@/features/data/EditPostDialog";
 import { downloadFile } from "@/features/shared/downloadFile";
 import { useWorkspace } from "@/features/workspace/WorkspaceContext";
 
@@ -108,6 +111,7 @@ export function DataPostsPage() {
   // Library filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [formatFilter, setFormatFilter] = useState<string>("all");
+  const [editingPost, setEditingPost] = useState<PostRecord | null>(null);
 
   const handleParseCsv = (text: string, filename: string | null) => {
     setRawCsvText(text);
@@ -202,7 +206,7 @@ export function DataPostsPage() {
       format: qlFormat,
       topic: qlTopic.trim() || "General",
       publishedAt: qlPublishedAt.trim(),
-      hasExplicitTimezone: /(?:Z|[+-]\d{2}:?\d{2})$/i.test(qlPublishedAt.trim()),
+      hasExplicitTimezone: hasExplicitTimezoneOffset(qlPublishedAt),
       measurementWindowHours: parseNullableNum(qlWindow),
       reach: parseNullableNum(qlReach),
       saves: parseNullableNum(qlSaves),
@@ -800,7 +804,16 @@ export function DataPostsPage() {
                           <td className="px-3 py-3 text-right text-slate-600">
                             {actionsPer100 !== null ? `${actionsPer100.toFixed(1)}` : "—"}
                           </td>
-                          <td className="px-3 py-3 text-right">
+                          <td className="px-3 py-3 text-right whitespace-nowrap">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              aria-label={`Edit post ${post.title}`}
+                              className="size-7 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                              onClick={() => setEditingPost(post)}
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
                             <Button
                               size="icon"
                               variant="ghost"
@@ -821,6 +834,10 @@ export function DataPostsPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {editingPost && (
+        <EditPostDialog post={editingPost} onClose={() => setEditingPost(null)} />
+      )}
     </div>
   );
 }

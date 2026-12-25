@@ -11,7 +11,7 @@ It runs entirely in the browser. No Instagram login, API key or database is need
 - **Today's Plan:** pick a goal (saves, comments or shares) and the time you have, and get one recommendation with its source posts, excluded rows and limitations.
 - **Draft Studio:** generate a hook, outline, caption, call to action and hashtags in English or Turkish, then edit, copy and save them. Drafts come from offline templates, not an AI model.
 - **Experiments:** freeze a reference group before publishing, then compare the new post against it.
-- **Data & Posts:** import a CSV with column mapping and row validation, or log posts by hand.
+- **Data & Posts:** import a CSV with column mapping and row validation, or log posts by hand. Edit or delete saved posts in the library.
 - **Settings:** set the time zone, default language and tone, back up or restore all data as one JSON file, and reset or delete local data.
 
 A labeled demo account is included, and it is kept separate from imported data.
